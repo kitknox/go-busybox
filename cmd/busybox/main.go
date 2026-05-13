@@ -7,6 +7,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/rcarmo/go-busybox/pkg/applets/ash"
 	"github.com/rcarmo/go-busybox/pkg/applets/awk"
@@ -35,8 +36,8 @@ import (
 	"github.com/rcarmo/go-busybox/pkg/applets/nproc"
 	"github.com/rcarmo/go-busybox/pkg/applets/pgrep"
 	"github.com/rcarmo/go-busybox/pkg/applets/pidof"
-	"github.com/rcarmo/go-busybox/pkg/applets/printf"
 	"github.com/rcarmo/go-busybox/pkg/applets/pkill"
+	"github.com/rcarmo/go-busybox/pkg/applets/printf"
 	"github.com/rcarmo/go-busybox/pkg/applets/ps"
 	"github.com/rcarmo/go-busybox/pkg/applets/pwd"
 	"github.com/rcarmo/go-busybox/pkg/applets/renice"
@@ -156,14 +157,26 @@ func resolveApplet(args []string) (string, []string) {
 		return "", nil
 	}
 
-	// If invoked as "busybox applet ..."
-	if len(args) > 1 && filepath.Base(args[0]) == "busybox" {
+	// If invoked as "busybox applet ..." or as a WASI module named
+	// "busybox.wasm applet ...".
+	if len(args) > 1 && isBusyboxLauncher(args[0]) {
 		return args[1], args[2:]
 	}
 
 	// If invoked as a symlink named after the applet
 	applet := filepath.Base(args[0])
 	return applet, args[1:]
+}
+
+func isBusyboxLauncher(path string) bool {
+	base := filepath.Base(path)
+	if base == "busybox" {
+		return true
+	}
+	if filepath.Ext(base) == ".wasm" {
+		return strings.TrimSuffix(base, ".wasm") == "busybox"
+	}
+	return false
 }
 
 func usage(stdio *core.Stdio) {
